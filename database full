@@ -1,0 +1,259 @@
+branch(branch_name primary key,branch_city,assets)
+customer(customer_id primary key,customer_name,customer_street,customer_city)
+account(account_number primary key, branch_name foreign key,balance)
+loan(loan_number primary key,branch_name foreign key, amount)
+depositor(customer_id primary key and foreign key,account_number primary key and foreign key)
+borrower(customer_id primary key and foreign key , loan_number primary key and foreign key)
+
+
+1. Retrieve distinct customers who have either an account or a loan.
+2. Retrieve the branch with the maximum number of accounts.
+3. Find the maximum loan amount issued in each branch.
+4. Find customers whose names start with 'A'.
+5. Delete all loan amount between 5000 and 15000.
+6. Find branches that have no accounts.
+7. Find branches where total loan amount is greater than 50000.
+8. Deduct 3% service charge from saving account balance that have both loan
+and a saving account other wise deduct 5% service charge from saving account balance.
+
+
+
+1.
+select c.customer_id, c.customer_name
+from customer as c
+left join depositor as d on c.customer_id = d.customer_id
+left join borrower as b on c.customer_id = b.customer_id
+where d.customer_id is not null or b.customer_id is not null;
+
+
+2.
+select branch_name, count(account_number) as max_account
+from account
+group by branch_name
+order by count(account_number)desc;
+
+3.
+select branch_name, max(amount)as max_loan_amount
+from loan
+group by branch_name;
+
+4.
+select*
+from customer
+where customer_name like'A%';
+
+6.
+select branch_name
+from branch
+where branch_name not in(select branch_name
+from account);
+
+7.
+select branch_name, sum(amount) as total_loan
+from loan
+group by branch_name
+having sum(amount)>50000;
+
+8.
+update account as a
+join depositor as d on a.account_number=d.account_number
+left join borrower as b on d.customer_id=b.customer_id
+set a.balance=a.balance-(a.balance *
+case
+when b.customer_id is not null then 0.03
+else 0.05
+end);
+
+
+5.
+delete 
+from loan
+where amount between 5000 and 15000;
+
+
+EMPLOYEE:
+
+employee(employee_id primary key, employee_name, street,city)
+works(employee_id primary key and foreign key, company_name,salary)
+company(company_name primary key,city)
+manages(employee_id primary key and foreign key,manager_id)	
+
+1. Find the company that has the most employees.
+2. Find employees who do not have a manager.
+3. Find the second highest salary among employees.
+4. Find all employees who live in Dhaka city,but their company is not in Dhaka.
+5. Find companies with more than 5 employees.
+6. Give all employees of first bank corporation a 20% salary rise.
+7. Delete all records where an employee has no manager.
+8. Assign a new manager to employees who currently have no manager.
+
+
+1.
+select company_name,count(employee_id)as max_employee
+from works
+group by company_name
+order by count(employee_id)desc
+limit 1;
+
+2.
+select e.employee_id, e.employee_name
+from employee as e
+left join manages as m on e.employee_id=m.employee_id
+where m.employee_id is null;
+
+3.
+select employee_id,max(salary) as second_highest
+from works
+where salary<(select max(salary)
+from works);
+
+4.
+select e.employee_name
+from employee as e
+join works as w on e.employee_id=w.employee_id
+join company as c on w.company_name=c.company_name
+where e.city='Dhaka' and c.city<>'Dhaka';
+
+5.
+select company_name,count(employee_id)as number_of_employee
+from works
+group by company_name
+having count(employee_id)>5;
+
+6.
+update works
+set salary=salary*1.20
+where company_name='First bank corporation';
+
+7.
+DELETE FROM manages
+WHERE manager_id IS NULL;
+
+8.
+UPDATE manages
+SET manager_id = 101
+WHERE manager_id IS NULL;
+
+
+
+
+UNIVERSITY:
+
+student(student_id primary key, student_name, DBO,gender,address,phone,email,department_id foreign key)
+department(department_id primary key,department_name, head_of_dept,faculty_count)
+course(course_id primary key,course_name,credits,department_id foreign key)
+faculty(faculty_id primary key,faculty_member_name,designation,email,phone,department_id foreign key)
+enrollment(enrollment_id primary key, student_id,course_id,semester,grade)
+classroom(room_number primary key,building,capacity)
+
+
+1. Find the department with the highest number of students.
+2. Retrive students who have taken more than 3 courses.
+3. Find students who have taken at least one course and got an 'F'.
+4. Find the total number of students enrolled in each course.
+
+
+1.
+select d.department_name,count(s.student_id)as total_students
+from department as d
+join student as s on d.department_id = s.department_id
+group by d.department_name
+order by count(s.student_id) DESC
+limit 1;
+
+2.
+select s.student_name,count(e.course_id)as total_courses
+from student as s
+join enrollment as e on s.student_id = e.student_id
+group by s.student_name
+having count(e.course_id) > 3;
+
+3.
+select distinct s.student_name
+from student as s
+join enrollment as e on s.student_id = e.student_id
+where e.grade = 'F';
+
+4.
+select c.course_id, c.course_name,count(e.student_id) as total_students
+from course as c
+left join enrollment as e on c.course_id = e.course_id
+group by c.course_name;
+
+
+
+
+
+
+
+
+
+
+
+
+
+CREATE TABLE department (
+    department_id int not null PRIMARY KEY,
+    department_name VARCHAR(50),
+    head_of_dept VARCHAR(50),
+    faculty_count INT
+);
+
+
+CREATE TABLE student (
+    student_id INT not null PRIMARY KEY,
+    student_name VARCHAR(50),
+    DBO DATE,
+    gender CHAR(1),
+    address VARCHAR(50),
+    phone VARCHAR(50),
+    email VARCHAR(50),
+    department_id INT,
+    FOREIGN KEY (department_id) REFERENCES department(department_id)
+);
+
+
+CREATE TABLE course (
+    course_id INT not null PRIMARY KEY,
+    course_name VARCHAR(100),
+    credits INT,
+    department_id INT,
+    FOREIGN KEY (department_id) REFERENCES department(department_id)
+);
+
+
+CREATE TABLE faculty (
+    faculty_id INT not null PRIMARY KEY,
+    faculty_member_name VARCHAR(50),
+    designation VARCHAR(50),
+    email VARCHAR(50),
+    phone VARCHAR(50),
+    department_id INT,
+    FOREIGN KEY (department_id) REFERENCES department(department_id)
+);
+
+
+CREATE TABLE enrollment (
+    enrollment_id INT not null PRIMARY KEY,
+    student_id INT,
+    course_id INT,
+    semester VARCHAR(50),
+    grade CHAR(1),
+    FOREIGN KEY (student_id) REFERENCES student(student_id),
+    FOREIGN KEY (course_id) REFERENCES course(course_id)
+);
+
+
+CREATE TABLE classroom (
+    room_number INT not null PRIMARY KEY,
+    building VARCHAR(50),
+    capacity INT
+);
+
+
+
+
+
+
+
+
